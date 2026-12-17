@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patang Udaan - ગેમ ડાઉનલોડ</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+body{margin:0;background:#bde3fa;color:#14263b;font-family:sans-serif;text-align:center;line-height:1.6}
+main{max-width:420px;margin:auto;padding:32px 16px}
+img{width:140px;border-radius:28px}
+h1{margin:12px 0 0;font-size:2.2rem}
+.btn{display:block;width:100%;box-sizing:border-box;margin:12px 0;padding:14px;border:0;border-radius:12px;font:bold 1.1rem sans-serif;text-decoration:none;color:#fff;background:#c2410c;cursor:pointer}
+.alt{background:#1d4e89}
+section{background:#fff;border-radius:16px;padding:16px;margin-top:24px;text-align:left}
+</style>
+</head>
+<body>
+<main>
+<img src="icon-512.png" alt="Patang Udaan">
+<h1>પતંગ ઉડાન</h1>
+<p>ઉત્તરાયણની મજા, તમારા ફોનમાં!</p>
+<a class="btn" href="game.html">▶ હમણાં રમો</a>
+<button class="btn alt" id="install">📲 ફોનમાં ઇન્સ્ટોલ કરો</button>
+<a class="btn alt" href="game.html" download="Patang-Udaan.html">⬇ ગેમ ફાઇલ ડાઉનલોડ કરો</a>
+<p id="help" hidden>Chrome ના ⋮ મેનૂમાં જઈને "Add to Home screen" અથવા "Install app" દબાવો. iPhone માં Safari નું Share બટન દબાવી "Add to Home Screen" પસંદ કરો.</p>
+<section>
+<h2>કેવી રીતે રમવું</h2>
+<p>આંગળી ફેરવીને પતંગ ઉડાડો. લાડુ પકડો. પક્ષી અને બીજી પતંગથી બચો.</p>
+</section>
+</main>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let prompt_;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e});
+document.getElementById('install').onclick=()=>{
+  if(prompt_){prompt_.prompt();prompt_=null}else document.getElementById('help').hidden=false;
+};
+</script>
+</body>
+</html>

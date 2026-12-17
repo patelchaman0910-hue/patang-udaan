@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Patang Udaan</title>
+<link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#7ec8f2;font-family:sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,state='start',score,lives,safe,t,kite,target,items,spawn,last=0,best=0;
+try{best=+localStorage.getItem('patangBest')||0}catch(e){}
+function size(){
+  const d=window.devicePixelRatio||1;
+  W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',size);size();
+function reset(){
+  score=0;lives=3;safe=0;t=0;items=[];spawn=0;
+  kite={x:W/2,y:H*.65};target={x:W/2,y:H*.65};
+}
+reset();
+function point(e){target.x=e.clientX;target.y=e.clientY-60}
+c.addEventListener('pointerdown',e=>{
+  if(state!=='play'){reset();state='play'}
+  point(e);
+});
+c.addEventListener('pointermove',e=>{if(state==='play')point(e)});
+addEventListener('keydown',e=>{
+  if(state!=='play'&&(e.key===' '||e.key==='Enter')){reset();state='play'}
+  const s=45;
+  if(e.key==='ArrowLeft')target.x-=s;
+  if(e.key==='ArrowRight')target.x+=s;
+  if(e.key==='ArrowUp')target.y-=s;
+  if(e.key==='ArrowDown')target.y+=s;
+});
+function update(dt){
+  t+=dt;safe-=dt;
+  target.x=Math.max(20,Math.min(W-20,target.x));
+  target.y=Math.max(60,Math.min(H-40,target.y));
+  const k=Math.min(1,dt*8);
+  kite.x+=(target.x-kite.x)*k;kite.y+=(target.y-kite.y)*k;
+  spawn-=dt;
+  if(spawn<=0){
+    const r=Math.random();
+    const type=r<.35?'ladoo':r<.7?'bird':'kite';
+    items.push({type,x:20+Math.random()*(W-40),y:-30,
+      v:140+Math.random()*60+Math.min(t*4,220),
+      p:Math.random()*6,color:['#e63946','#8338ec','#2a9d8f'][Math.random()*3|0]});
+    spawn=Math.max(.35,.9-t*.008);
+  }
+  for(const i of items){
+    i.y+=i.v*dt;
+    if(i.type!=='ladoo')i.x+=Math.sin(t*3+i.p)*60*dt;
+    if(Math.hypot(i.x-kite.x,i.y-kite.y)<34){
+      if(i.type==='ladoo'){score+=10;i.done=true}
+      else if(safe<=0){
+        lives--;safe=1.5;i.done=true;
+        if(lives<=0){
+          state='over';
+          if(score>best){best=score;try{localStorage.setItem('patangBest',best)}catch(e){}}
+        }
+      }
+    }
+  }
+  items=items.filter(i=>!i.done&&i.y<H+40);
+}
+function diamond(px,py,s,color){
+  x.fillStyle=color;x.beginPath();
+  x.moveTo(px,py-s);x.lineTo(px+s*.8,py);x.lineTo(px,py+s);x.lineTo(px-s*.8,py);
+  x.closePath();x.fill();
+  x.strokeStyle='#333';x.lineWidth=1.5;x.beginPath();
+  x.moveTo(px,py-s);x.lineTo(px,py+s);
+  x.moveTo(px-s*.8,py);x.quadraticCurveTo(px,py-s*.7,px+s*.8,py);x.stroke();
+}
+function circle(px,py,r,color){x.fillStyle=color;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
+function text(s,y,size,color){
+  x.fillStyle=color||'#123';x.font='bold '+size+'px sans-serif';
+  x.textAlign='center';x.fillText(s,W/2,y);
+}
+function draw(){
+  x.fillStyle='#7ec8f2';x.fillRect(0,0,W,H);
+  for(let i=0;i<5;i++){
+    const cx=(i*137+40)%W,cy=(i*211+performance.now()*.02)%(H+80)-40;
+    circle(cx,cy,22,'#fff9');circle(cx+22,cy+5,18,'#fff9');circle(cx-20,cy+6,16,'#fff9');
+  }
+  for(const i of items){
+    if(i.type==='ladoo'){
+      circle(i.x,i.y,14,'#f4a300');circle(i.x-4,i.y-4,3,'#ffe08a');circle(i.x+5,i.y+3,2,'#7a4a00');
+    }else if(i.type==='bird'){
+      const f=Math.sin(t*12+i.p)*8;
+      x.strokeStyle='#222';x.lineWidth=4;x.beginPath();
+      x.moveTo(i.x-18,i.y-f);x.lineTo(i.x,i.y);x.lineTo(i.x+18,i.y-f);x.stroke();
+      circle(i.x,i.y,6,'#222');
+    }else diamond(i.x,i.y,22,i.color);
+  }
+  if(safe<=0||Math.floor(safe*10)%2){
+    x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();
+    x.moveTo(kite.x,kite.y+26);x.quadraticCurveTo(W/2+40,H-80,W/2,H);x.stroke();
+    diamond(kite.x,kite.y,28,'#ff6b00');
+  }
+  x.textAlign='left';x.fillStyle='#123';x.font='bold 18px sans-serif';
+  x.fillText('સ્કોર: '+score,14,30);
+  x.textAlign='right';x.fillText('જીવ: '+'♥'.repeat(Math.max(0,lives)),W-14,30);
+  if(state!=='play'){
+    x.fillStyle='#fffd';x.fillRect(16,H/2-130,W-32,240);
+    text(state==='start'?'પતંગ ઉડાન':'પતંગ કપાઈ ગઈ!',H/2-80,30,'#d1495b');
+    text(state==='start'?'લાડુ પકડો':'સ્કોર: '+score,H/2-35,18);
+    text(state==='start'?'પક્ષી અને બીજી પતંગથી બચો':'બેસ્ટ: '+best,H/2,18);
+    text('રમવા માટે ટચ કરો',H/2+70,20,'#2a6f4f');
+  }
+}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(state==='play')update(dt);
+  draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
